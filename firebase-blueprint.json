@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private full profile of a Majanayim Sport gym member.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "age": { "type": "integer" },
+        "photoUrl": { "type": "string", "maxLength": 50000 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "instagram": { "type": "string", "maxLength": 60 },
+        "socialNetwork": { "type": "string", "enum": ["", "instagram", "facebook"] },
+        "socialHandle": { "type": "string", "maxLength": 60 },
+        "schedule": { "type": "string", "enum": ["Mañana", "Mediodía", "Tarde", "Noche"] },
+        "arrivalTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "departureTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "trainingDays": { "type": "array" },
+        "goal": { "type": "string", "enum": ["Fuerza", "Hipertrofia", "Resistencia", "Bienestar"] },
+        "favoriteMusic": { "type": "string", "maxLength": 160 },
+        "favoriteSong": { "type": "object" },
+        "shareContact": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "age", "schedule", "trainingDays", "goal", "createdAt", "updatedAt"]
+    },
+    "CommunityMember": {
+      "title": "CommunityMember",
+      "description": "Publicly discoverable gym member card within Majanayim Sport.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 50000 },
+        "schedule": { "type": "string", "enum": ["Mañana", "Mediodía", "Tarde", "Noche"] },
+        "arrivalTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "departureTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "trainingDays": { "type": "array" },
+        "goal": { "type": "string", "enum": ["Fuerza", "Hipertrofia", "Resistencia", "Bienestar"] },
+        "favoriteMusic": { "type": "string", "maxLength": 160 },
+        "favoriteSong": { "type": "object" },
+        "instagram": { "type": "string", "maxLength": 60 },
+        "socialNetwork": { "type": "string", "enum": ["", "instagram", "facebook"] },
+        "socialHandle": { "type": "string", "maxLength": 60 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "followersCount": { "type": "integer" },
+        "connectionsCount": { "type": "integer" },
+        "lastConnectionId": { "type": "string", "maxLength": 260, "pattern": "^[a-zA-Z0-9_\\-]+__[a-zA-Z0-9_\\-]+$" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "schedule", "trainingDays", "goal", "isPublic", "createdAt", "updatedAt"]
+    },
+    "Routine": {
+      "title": "Routine",
+      "description": "Custom weekly training routine owned by a member.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "split": { "type": "string", "enum": ["Push", "Pull", "Legs", "Upper", "Lower", "Full Body"] },
+        "dayOfWeek": { "type": "string", "enum": ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"] },
+        "exercises": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "split", "dayOfWeek", "exercises", "createdAt", "updatedAt"]
+    },
+    "WorkoutLog": {
+      "title": "WorkoutLog",
+      "description": "Completed workout session with logged weights and volume.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "routineId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "routineName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "split": { "type": "string", "enum": ["Push", "Pull", "Legs", "Upper", "Lower", "Full Body"] },
+        "durationSeconds": { "type": "integer" },
+        "totalVolumeKg": { "type": "number" },
+        "completedDateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "entries": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "routineId", "routineName", "split", "durationSeconds", "totalVolumeKg", "completedDateKey", "entries", "createdAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Gym visit check-in log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "scheduleSlot": { "type": "string", "enum": ["Mañana", "Mediodía", "Tarde", "Noche"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateKey", "scheduleSlot", "createdAt"]
+    },
+    "Follow": {
+      "title": "Follow",
+      "description": "One-way follow relationship between two gym members.",
+      "type": "object",
+      "properties": {
+        "followerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "followerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["followerUid", "targetUid", "followerName", "targetName", "createdAt"]
+    },
+    "Connection": {
+      "title": "Connection",
+      "description": "Mutual connection request or established connection between two gym members.",
+      "type": "object",
+      "properties": {
+        "pairIds": { "type": "array" },
+        "requesterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requesterName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "accepted"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pairIds", "requesterUid", "recipientUid", "requesterName", "recipientName", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private member profile documents."
+    },
+    "/community/{memberId}": {
+      "schema": { "$ref": "#/entities/CommunityMember" },
+      "description": "Discoverable member profile cards for Majanayim Sport community."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/Routine" },
+      "description": "Member-owned workout routines."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutLog" },
+      "description": "Member-owned completed workout logs."
+    },
+    "/users/{userId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Member-owned gym attendance check-ins."
+    },
+    "/follows/{followId}": {
+      "schema": { "$ref": "#/entities/Follow" },
+      "description": "Persistent member follow relationships."
+    },
+    "/connections/{connectionId}": {
+      "schema": { "$ref": "#/entities/Connection" },
+      "description": "Persistent member connection requests and accepted connections."
+    }
+  }
+}

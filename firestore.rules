@@ -1,0 +1,394 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPairDocId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_\\-]+__[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidSchedule(val) {
+      return val is string && val in ['Mañana', 'Mediodía', 'Tarde', 'Noche'];
+    }
+
+    function isValidTimeHHMM(val) {
+      return val is string && val.size() == 5 && val.matches('^([01]\\d|2[0-3]):[0-5]\\d$');
+    }
+
+    function isValidSocialNetwork(val) {
+      return val is string && val in ['', 'instagram', 'facebook'];
+    }
+
+    function isValidFavoriteSong(song) {
+      return song is map
+        && song.keys().hasAll(['title', 'artist'])
+        && song.keys().hasOnly(['title', 'artist', 'artworkUrl', 'previewUrl', 'source'])
+        && song.title is string && song.title.size() <= 80
+        && song.artist is string && song.artist.size() <= 80
+        && (!song.keys().hasAny(['artworkUrl']) || (song.artworkUrl is string && song.artworkUrl.size() <= 300))
+        && (!song.keys().hasAny(['previewUrl']) || (song.previewUrl is string && song.previewUrl.size() <= 500 && song.previewUrl.matches('^https://.*')))
+        && (!song.keys().hasAny(['source']) || (song.source is string && song.source in ['spotify', 'itunes', 'manual']));
+    }
+
+    function isValidGoal(val) {
+      return val is string && val in ['Fuerza', 'Hipertrofia', 'Resistencia', 'Bienestar'];
+    }
+
+    function isValidSplit(val) {
+      return val is string && val in ['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full Body'];
+    }
+
+    function isValidDay(val) {
+      return val is string && val in ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    }
+
+    function isValidTrainingDays(listVal) {
+      return listVal is list
+        && listVal.size() >= 1
+        && listVal.size() <= 7
+        && listVal[0] is string
+        && listVal.hasOnly(['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'age', 'schedule', 'trainingDays', 'goal', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'name', 'age', 'photoUrl', 'whatsapp', 'instagram',
+          'socialNetwork', 'socialHandle', 'schedule', 'arrivalTime', 'departureTime',
+          'trainingDays', 'goal', 'favoriteMusic', 'favoriteSong', 'shareContact',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.age is int && data.age >= 14 && data.age <= 99
+        && (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 50000))
+        && (!data.keys().hasAny(['whatsapp']) || (data.whatsapp is string && data.whatsapp.size() <= 30))
+        && (!data.keys().hasAny(['instagram']) || (data.instagram is string && data.instagram.size() <= 60))
+        && (!data.keys().hasAny(['socialNetwork']) || isValidSocialNetwork(data.socialNetwork))
+        && (!data.keys().hasAny(['socialHandle']) || (data.socialHandle is string && data.socialHandle.size() <= 60))
+        && isValidSchedule(data.schedule)
+        && (!data.keys().hasAny(['arrivalTime']) || isValidTimeHHMM(data.arrivalTime))
+        && (!data.keys().hasAny(['departureTime']) || isValidTimeHHMM(data.departureTime))
+        && isValidTrainingDays(data.trainingDays)
+        && isValidGoal(data.goal)
+        && (!data.keys().hasAny(['favoriteMusic']) || (data.favoriteMusic is string && data.favoriteMusic.size() <= 160))
+        && (!data.keys().hasAny(['favoriteSong']) || isValidFavoriteSong(data.favoriteSong))
+        && (!data.keys().hasAny(['shareContact']) || data.shareContact is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityMember(data, memberId) {
+      return data.keys().hasAll(['uid', 'name', 'schedule', 'trainingDays', 'goal', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'name', 'photoUrl', 'schedule', 'arrivalTime', 'departureTime',
+          'trainingDays', 'goal', 'favoriteMusic', 'favoriteSong',
+          'instagram', 'socialNetwork', 'socialHandle', 'whatsapp',
+          'followersCount', 'connectionsCount', 'lastConnectionId',
+          'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == memberId && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 50000))
+        && isValidSchedule(data.schedule)
+        && (!data.keys().hasAny(['arrivalTime']) || isValidTimeHHMM(data.arrivalTime))
+        && (!data.keys().hasAny(['departureTime']) || isValidTimeHHMM(data.departureTime))
+        && isValidTrainingDays(data.trainingDays)
+        && isValidGoal(data.goal)
+        && (!data.keys().hasAny(['favoriteMusic']) || (data.favoriteMusic is string && data.favoriteMusic.size() <= 160))
+        && (!data.keys().hasAny(['favoriteSong']) || isValidFavoriteSong(data.favoriteSong))
+        && (!data.keys().hasAny(['instagram']) || (data.instagram is string && data.instagram.size() <= 60))
+        && (!data.keys().hasAny(['socialNetwork']) || isValidSocialNetwork(data.socialNetwork))
+        && (!data.keys().hasAny(['socialHandle']) || (data.socialHandle is string && data.socialHandle.size() <= 60))
+        && (!data.keys().hasAny(['whatsapp']) || (data.whatsapp is string && data.whatsapp.size() <= 30))
+        && (!data.keys().hasAny(['followersCount']) || (data.followersCount is int && data.followersCount >= 0 && data.followersCount <= 1000000))
+        && (!data.keys().hasAny(['connectionsCount']) || (data.connectionsCount is int && data.connectionsCount >= 0 && data.connectionsCount <= 1000000))
+        && (!data.keys().hasAny(['lastConnectionId']) || isValidPairDocId(data.lastConnectionId))
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFollowerCounterSync(memberId) {
+      return isSignedIn()
+        && request.auth.uid != memberId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt'])
+        && incoming().followersCount is int
+        && incoming().followersCount >= 0
+        && (
+          (
+            incoming().followersCount == existing().get('followersCount', 0) + 1
+            && !exists(/databases/$(database)/documents/follows/$(request.auth.uid + '__' + memberId))
+            && existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '__' + memberId))
+          )
+          || (
+            incoming().followersCount == existing().get('followersCount', 0) - 1
+            && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '__' + memberId))
+            && !existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '__' + memberId))
+          )
+        );
+    }
+
+    function isValidConnectionCounterSync(memberId) {
+      return isSignedIn()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['connectionsCount', 'lastConnectionId', 'updatedAt'])
+        && incoming().connectionsCount is int
+        && incoming().connectionsCount >= 0
+        && isValidPairDocId(incoming().lastConnectionId)
+        && memberId in get(/databases/$(database)/documents/connections/$(incoming().lastConnectionId)).data.pairIds
+        && request.auth.uid in get(/databases/$(database)/documents/connections/$(incoming().lastConnectionId)).data.pairIds
+        && (
+          (
+            incoming().connectionsCount == existing().get('connectionsCount', 0) + 1
+            && get(/databases/$(database)/documents/connections/$(incoming().lastConnectionId)).data.status == 'pending'
+            && get(/databases/$(database)/documents/connections/$(incoming().lastConnectionId)).data.recipientUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/connections/$(incoming().lastConnectionId)).data.status == 'accepted'
+          )
+          || (
+            incoming().connectionsCount == existing().get('connectionsCount', 0) - 1
+            && get(/databases/$(database)/documents/connections/$(incoming().lastConnectionId)).data.status == 'accepted'
+            && !existsAfter(/databases/$(database)/documents/connections/$(incoming().lastConnectionId))
+          )
+        );
+    }
+
+    function isValidRoutine(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'split', 'dayOfWeek', 'exercises', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'split', 'dayOfWeek', 'exercises', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidSplit(data.split)
+        && isValidDay(data.dayOfWeek)
+        && data.exercises is list && data.exercises.size() <= 12
+        && (data.exercises.size() == 0 || data.exercises[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkoutLog(data, userId) {
+      return data.keys().hasAll(['ownerId', 'routineId', 'routineName', 'split', 'durationSeconds', 'totalVolumeKg', 'completedDateKey', 'entries', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'routineId', 'routineName', 'split', 'durationSeconds', 'totalVolumeKg', 'completedDateKey', 'entries', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.routineId is string && isValidId(data.routineId)
+        && data.routineName is string && data.routineName.size() >= 1 && data.routineName.size() <= 80
+        && isValidSplit(data.split)
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 43200
+        && data.totalVolumeKg is number && data.totalVolumeKg >= 0 && data.totalVolumeKg <= 500000
+        && data.completedDateKey is string && data.completedDateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.entries is list && data.entries.size() <= 15
+        && (data.entries.size() == 0 || data.entries[0] is map)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAttendanceRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'dateKey', 'scheduleSlot', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'dateKey', 'scheduleSlot', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.dateKey is string && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isValidSchedule(data.scheduleSlot)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFollow(data, followId) {
+      return data.keys().hasAll(['followerUid', 'targetUid', 'followerName', 'targetName', 'createdAt'])
+        && data.keys().hasOnly(['followerUid', 'targetUid', 'followerName', 'targetName', 'createdAt'])
+        && isValidId(data.followerUid)
+        && isValidId(data.targetUid)
+        && data.followerUid != data.targetUid
+        && followId == data.followerUid + '__' + data.targetUid
+        && data.followerName is string && data.followerName.size() >= 1 && data.followerName.size() <= 80
+        && data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidConnection(data, connectionId) {
+      return data.keys().hasAll(['pairIds', 'requesterUid', 'recipientUid', 'requesterName', 'recipientName', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['pairIds', 'requesterUid', 'recipientUid', 'requesterName', 'recipientName', 'status', 'createdAt', 'updatedAt'])
+        && data.pairIds is list && data.pairIds.size() == 2
+        && data.pairIds[0] is string && data.pairIds[1] is string
+        && isValidId(data.pairIds[0]) && isValidId(data.pairIds[1])
+        && data.pairIds[0] < data.pairIds[1]
+        && connectionId == data.pairIds[0] + '__' + data.pairIds[1]
+        && isValidId(data.requesterUid)
+        && isValidId(data.recipientUid)
+        && data.requesterUid != data.recipientUid
+        && data.requesterUid in data.pairIds
+        && data.recipientUid in data.pairIds
+        && data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 80
+        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80
+        && data.status is string && data.status in ['pending', 'accepted']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'age', 'photoUrl', 'whatsapp', 'instagram',
+          'socialNetwork', 'socialHandle', 'schedule', 'arrivalTime', 'departureTime',
+          'trainingDays', 'goal', 'favoriteMusic', 'favoriteSong',
+          'shareContact', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /routines/{routineId} {
+        allow get: if isValidId(userId) && isValidId(routineId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(routineId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidRoutine(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(routineId)
+          && isOwner(userId)
+          && isValidRoutine(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'split', 'dayOfWeek', 'exercises', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(routineId) && isOwner(userId);
+      }
+
+      match /workouts/{workoutId} {
+        allow get: if isValidId(userId) && isValidId(workoutId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(workoutId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidWorkoutLog(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(workoutId) && isOwner(userId);
+      }
+
+      match /attendance/{attendanceId} {
+        allow get: if isValidId(userId) && isValidId(attendanceId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(attendanceId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidAttendanceRecord(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(attendanceId) && isOwner(userId);
+      }
+    }
+
+    match /community/{memberId} {
+      allow get: if isValidId(memberId) && (isOwner(memberId) || (isSignedIn() && resource != null && existing().isPublic == true));
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+      allow create: if isValidId(memberId)
+        && isOwner(memberId)
+        && isValidCommunityMember(incoming(), memberId)
+        && (!incoming().keys().hasAny(['followersCount']) || incoming().followersCount == 0)
+        && (!incoming().keys().hasAny(['connectionsCount']) || incoming().connectionsCount == 0)
+        && !incoming().keys().hasAny(['lastConnectionId'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(memberId)
+        && isValidCommunityMember(incoming(), memberId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(memberId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'photoUrl', 'schedule', 'arrivalTime', 'departureTime',
+              'trainingDays', 'goal', 'favoriteMusic', 'favoriteSong',
+              'instagram', 'socialNetwork', 'socialHandle', 'whatsapp',
+              'isPublic', 'updatedAt'
+            ])
+          )
+          || isValidFollowerCounterSync(memberId)
+          || isValidConnectionCounterSync(memberId)
+        );
+      allow delete: if isValidId(memberId) && isOwner(memberId);
+    }
+
+    match /follows/{followId} {
+      allow get: if isValidId(followId)
+        && isSignedIn()
+        && (resource == null || existing().followerUid == request.auth.uid || existing().targetUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.followerUid == request.auth.uid || resource.data.targetUid == request.auth.uid);
+      allow create: if isValidId(followId)
+        && isSignedIn()
+        && isValidFollow(incoming(), followId)
+        && incoming().followerUid == request.auth.uid
+        && exists(/databases/$(database)/documents/community/$(incoming().targetUid))
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(followId)
+        && isSignedIn()
+        && existing().followerUid == request.auth.uid;
+    }
+
+    match /connections/{connectionId} {
+      allow get: if isValidId(connectionId)
+        && isSignedIn()
+        && (resource == null || request.auth.uid in existing().pairIds);
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.pairIds;
+      allow create: if isValidId(connectionId)
+        && isSignedIn()
+        && isValidConnection(incoming(), connectionId)
+        && incoming().requesterUid == request.auth.uid
+        && incoming().status == 'pending'
+        && exists(/databases/$(database)/documents/community/$(incoming().recipientUid))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(connectionId)
+        && isSignedIn()
+        && isValidConnection(incoming(), connectionId)
+        && existing().status == 'pending'
+        && incoming().status == 'accepted'
+        && request.auth.uid == existing().recipientUid
+        && incoming().pairIds == existing().pairIds
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().recipientUid == existing().recipientUid
+        && incoming().requesterName == existing().requesterName
+        && incoming().recipientName == existing().recipientName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(connectionId)
+        && isSignedIn()
+        && request.auth.uid in existing().pairIds;
+    }
+  }
+}
