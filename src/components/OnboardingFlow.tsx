@@ -19,6 +19,7 @@ import {
   sanitizeText,
   validateProfileInput,
 } from '../utils/gymLogic';
+import { mapGoogleAuthError } from '../utils/authErrors';
 import { BrandCrest, BrandLoader } from './BrandCrest';
 import { MemberAvatar } from './MemberAvatar';
 import { MusicPicker } from './MusicPicker';
@@ -28,7 +29,8 @@ interface OnboardingFlowProps {
   initialProfile?: Partial<UserProfile> | null;
   authUid: string | null;
   authEmail: string | null;
-  onGoogleSignIn: () => Promise<void>;
+  initialAuthError?: string;
+  onGoogleSignIn: () => Promise<'existing' | 'new' | 'redirect' | void>;
   onComplete: (profile: UserProfile) => Promise<void>;
 }
 
@@ -36,6 +38,7 @@ export function OnboardingFlow({
   initialProfile,
   authUid,
   authEmail,
+  initialAuthError = '',
   onGoogleSignIn,
   onComplete,
 }: OnboardingFlowProps) {
@@ -72,9 +75,15 @@ export function OnboardingFlow({
   }>({});
   const [submitting, setSubmitting] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
-  const [authError, setAuthError] = useState('');
+  const [authError, setAuthError] = useState(initialAuthError);
   const [pendingCropSrc, setPendingCropSrc] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (initialAuthError) {
+      setAuthError(initialAuthError);
+    }
+  }, [initialAuthError]);
 
   useEffect(() => {
     if (initialProfile?.name && !name) {
@@ -105,9 +114,15 @@ export function OnboardingFlow({
     setAuthLoading(true);
     setAuthError('');
     try {
-      await onGoogleSignIn();
-    } catch {
-      setAuthError('No se pudo conectar Google');
+      const outcome = await onGoogleSignIn();
+      if (outcome === 'redirect') return;
+      if (outcome === 'new' && step === 1) {
+        setStep(2);
+      }
+    } catch (err) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      const mapped = mapGoogleAuthError(err, host);
+      setAuthError(mapped.message);
     } finally {
       setAuthLoading(false);
     }
@@ -296,14 +311,21 @@ export function OnboardingFlow({
             </div>
 
             {!authUid && (
-              <button
-                type="button"
-                onClick={handleGoogleClick}
-                disabled={authLoading}
-                className="w-full min-h-[44px] bg-[#121212] hover:bg-[#1C1C1E] border border-white/15 rounded-xl text-sm font-medium text-white flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{authLoading ? 'Conectando...' : 'Sincronizar con Google'}</span>
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={handleGoogleClick}
+                  disabled={authLoading}
+                  className="w-full min-h-[44px] bg-[#121212] hover:bg-[#1C1C1E] border border-white/15 rounded-xl text-sm font-medium text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  <span>{authLoading ? 'Conectando...' : 'Sincronizar con Google'}</span>
+                </button>
+                {authError && (
+                  <p className="text-xs text-[#FF0000]" role="alert">
+                    {authError}
+                  </p>
+                )}
+              </div>
             )}
 
             {/* Avatar Selector */}

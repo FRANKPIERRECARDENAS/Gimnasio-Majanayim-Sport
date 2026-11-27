@@ -27,6 +27,7 @@ import {
   sanitizeText,
   validateProfileInput,
 } from '../utils/gymLogic';
+import { mapGoogleAuthError } from '../utils/authErrors';
 import { BrandCrest } from './BrandCrest';
 import { MemberAvatar } from './MemberAvatar';
 import { MusicPicker } from './MusicPicker';
@@ -43,7 +44,7 @@ interface ProfileViewProps {
   onUpdateProfile: (next: UserProfile) => Promise<void>;
   onCheckInAttendance: () => Promise<void>;
   onOpenRelations: (tab: RelationsTab) => void;
-  onGoogleSignIn: () => Promise<void>;
+  onGoogleSignIn: () => Promise<unknown>;
   onSignOut: () => Promise<void>;
   onDeleteProfile?: () => Promise<void>;
 }
@@ -83,10 +84,26 @@ export function ProfileView({
   const [saving, setSaving] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [syncingGoogle, setSyncingGoogle] = useState(false);
+  const [syncError, setSyncError] = useState('');
 
   const [pendingCropSrc, setPendingCropSrc] = useState<string | null>(null);
   const [cropMode, setCropMode] = useState<'instant' | 'modal'>('instant');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleSyncGoogle = async () => {
+    setSyncingGoogle(true);
+    setSyncError('');
+    try {
+      await onGoogleSignIn();
+    } catch (err) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      const mapped = mapGoogleAuthError(err, host);
+      setSyncError(mapped.message);
+    } finally {
+      setSyncingGoogle(false);
+    }
+  };
 
   const triggerGalleryPicker = (mode: 'instant' | 'modal') => {
     setCropMode(mode);
@@ -288,14 +305,21 @@ export function ProfileView({
             ) : (
               <button
                 type="button"
-                onClick={onGoogleSignIn}
-                className="min-h-[44px] px-3.5 rounded-xl bg-[#FF0000] hover:bg-[#E60000] text-xs font-semibold text-white cursor-pointer"
+                onClick={handleSyncGoogle}
+                disabled={syncingGoogle}
+                className="min-h-[44px] px-3.5 rounded-xl bg-[#FF0000] hover:bg-[#E60000] text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
               >
-                Sincronizar
+                {syncingGoogle ? 'Conectando...' : 'Sincronizar'}
               </button>
             )}
           </div>
         </div>
+
+        {syncError && (
+          <p className="text-xs text-[#FF0000]" role="alert">
+            {syncError}
+          </p>
+        )}
 
         {/* Private Social Summary & Visibility */}
         <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">

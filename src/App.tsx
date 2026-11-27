@@ -1,5 +1,12 @@
-import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import { useEffect, useRef, useState } from 'react';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  User,
+} from 'firebase/auth';
 import {
   AppTab,
   AttendanceRecord,
@@ -37,6 +44,7 @@ import {
   computeMemberSocialCounts,
   getTodayDateKey,
 } from './utils/gymLogic';
+import { mapGoogleAuthError, shouldFallbackToRedirect } from './utils/authErrors';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { BrandLoader } from './components/BrandCrest';
 import { OnboardingFlow } from './components/OnboardingFlow';
@@ -112,6 +120,9 @@ function MajanayimApp() {
   const [relationsOpen, setRelationsOpen] = useState(false);
   const [relationsTab, setRelationsTab] = useState<RelationsTab>('seguidores');
   const [syncingCloud, setSyncingCloud] = useState(false);
+  const [authBannerError, setAuthBannerError] = useState('');
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
 
   // Persist local state whenever core state changes (never persist synthetic ?autostart=1 preview)
   useEffect(() => {
@@ -119,9 +130,17 @@ function MajanayimApp() {
     saveLocalState({ profile, routines, workouts, attendance, follows, connections });
   }, [profile, routines, workouts, attendance, follows, connections]);
 
-  // Listen to Firebase Auth state
+  // Listen to Firebase Auth state & resolve any standalone redirect login result
   useEffect(() => {
     let unsubscribeCollections: (() => void) | null = null;
+
+    getRedirectResult(auth).catch((err) => {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      const mapped = mapGoogleAuthError(err, host);
+      if (!mapped.isCancelled) {
+        setAuthBannerError(mapped.message);
+      }
+    });
 
     const unsubAuth = onAuthStateChanged(auth, async (user) => {
       setAuthUser(user);
@@ -131,17 +150,19 @@ function MajanayimApp() {
       }
 
       if (user) {
+        setAuthBannerError('');
         try {
+          const currentProfile = profileRef.current;
           const remoteProfile = await fetchUserProfileFromFirestore(user.uid);
           if (remoteProfile) {
             setProfile(remoteProfile);
             await ensureStarterRoutinesInFirestore(user.uid);
           } else if (
-            profile &&
-            profile.onboardingComplete &&
-            profile.uid !== 'local-autostart'
+            currentProfile &&
+            currentProfile.onboardingComplete &&
+            currentProfile.uid !== 'local-autostart'
           ) {
-            const migrated: UserProfile = { ...profile, uid: user.uid };
+            const migrated: UserProfile = { ...currentProfile, uid: user.uid };
             await syncUserProfileToFirestore(migrated);
             setProfile(migrated);
             await ensureStarterRoutinesInFirestore(user.uid);
@@ -173,27 +194,51 @@ function MajanayimApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleGoogleSignIn = async () => {
-    setSyncingCloud(true);
+  const handleGoogleSignIn = async (): Promise<'existing' | 'new' | 'redirect'> => {
+    setAuthBannerError('');
+    let result;
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      if (
-        result.user &&
-        profile?.onboardingComplete &&
-        profile.uid !== 'local-autostart'
-      ) {
+      result = await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      const isTopWindow = typeof window !== 'undefined' && window.self === window.top;
+      if (shouldFallbackToRedirect(error, isTopWindow)) {
+        await signInWithRedirect(auth, googleProvider);
+        return 'redirect';
+      }
+      throw error;
+    }
+
+    const signedUser = result.user;
+    if (!signedUser) return 'new';
+
+    const currentProfile = profileRef.current;
+    if (
+      currentProfile?.onboardingComplete &&
+      currentProfile.uid !== 'local-autostart'
+    ) {
+      setSyncingCloud(true);
+      try {
         const migrated: UserProfile = {
-          ...profile,
-          uid: result.user.uid,
-          name: profile.name || result.user.displayName || 'Atleta',
+          ...currentProfile,
+          uid: signedUser.uid,
+          name: currentProfile.name || signedUser.displayName || 'Atleta',
         };
         await syncUserProfileToFirestore(migrated);
-        await ensureStarterRoutinesInFirestore(result.user.uid);
+        await ensureStarterRoutinesInFirestore(signedUser.uid);
         setProfile(migrated);
+      } finally {
+        setSyncingCloud(false);
       }
-    } finally {
-      setSyncingCloud(false);
+      return 'existing';
     }
+
+    const remoteProfile = await fetchUserProfileFromFirestore(signedUser.uid);
+    if (remoteProfile) {
+      setProfile(remoteProfile);
+      await ensureStarterRoutinesInFirestore(signedUser.uid);
+      return 'existing';
+    }
+    return 'new';
   };
 
   const resetClientSession = () => {
@@ -405,6 +450,7 @@ function MajanayimApp() {
         }
         authUid={authUser?.uid ?? null}
         authEmail={authUser?.email ?? null}
+        initialAuthError={authBannerError}
         onGoogleSignIn={handleGoogleSignIn}
         onComplete={handleCompleteOnboarding}
       />
