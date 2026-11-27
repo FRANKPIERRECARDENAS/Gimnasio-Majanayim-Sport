@@ -188,44 +188,52 @@ export function HomeView({
             </button>
           </div>
 
-          <div className="divide-y divide-white/10">
-            {featuredMembers.map((member) => {
-              const overlap = schedulesOverlap(profile, member);
-              const sched = formatTrainingSchedule(
-                member.trainingDays,
-                member.arrivalTime,
-                member.departureTime,
-                member.schedule,
-              );
-              return (
-                <button
-                  key={member.id}
-                  type="button"
-                  onClick={() => onSelectMember(member)}
-                  className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03] rounded-xl px-2 -mx-2 transition-colors cursor-pointer min-h-[60px]"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <MemberAvatar
-                      src={member.photoUrl}
-                      name={member.name}
-                      size="md"
-                      goldRing={overlap}
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">
-                        {member.name}
-                      </p>
-                      <p className="text-xs text-[#B3B3B3] truncate tabular-nums">
-                        {member.goal} · {sched}
-                        {member.isDemo ? ' · Demo' : ''}
-                      </p>
+          {featuredMembers.length === 0 ? (
+            <div className="py-6 text-center space-y-1.5">
+              <p className="text-sm font-medium text-white">Sin otros atletas aún</p>
+              <p className="text-xs text-[#B3B3B3]">
+                Cuando nuevos usuarios se registren aparecerán aquí.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-white/10">
+              {featuredMembers.map((member) => {
+                const overlap = schedulesOverlap(profile, member);
+                const sched = formatTrainingSchedule(
+                  member.trainingDays,
+                  member.arrivalTime,
+                  member.departureTime,
+                  member.schedule,
+                );
+                return (
+                  <button
+                    key={member.id}
+                    type="button"
+                    onClick={() => onSelectMember(member)}
+                    className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03] rounded-xl px-2 -mx-2 transition-colors cursor-pointer min-h-[60px]"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <MemberAvatar
+                        src={member.photoUrl}
+                        name={member.name}
+                        size="md"
+                        goldRing={overlap}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-white truncate">
+                          {member.name}
+                        </p>
+                        <p className="text-xs text-[#B3B3B3] truncate tabular-nums">
+                          {member.goal} · {sched}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-[#B3B3B3] shrink-0" aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
+                    <ChevronRight className="w-4 h-4 text-[#B3B3B3] shrink-0" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
       </div>
     </div>

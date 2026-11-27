@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, useRef, useState } from 'react';
-import { Award, Camera, CheckCircle2, Crown, Edit3, LogOut, Music, Upload, X } from 'lucide-react';
+import { Award, Camera, CheckCircle2, Crown, Edit3, LogOut, Music, Trash2, Upload, X } from 'lucide-react';
 import {
   AttendanceRecord,
   ConnectionRelation,
@@ -45,6 +45,7 @@ interface ProfileViewProps {
   onOpenRelations: (tab: RelationsTab) => void;
   onGoogleSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
+  onDeleteProfile?: () => Promise<void>;
 }
 
 export function ProfileView({
@@ -59,6 +60,7 @@ export function ProfileView({
   onOpenRelations,
   onGoogleSignIn,
   onSignOut,
+  onDeleteProfile,
 }: ProfileViewProps) {
   const [subTab, setSubTab] = useState<'progreso' | 'asistencia'>('progreso');
   const [editing, setEditing] = useState(false);
@@ -79,6 +81,8 @@ export function ProfileView({
   const [shareContact, setShareContact] = useState(profile.shareContact);
   const [editError, setEditError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const [pendingCropSrc, setPendingCropSrc] = useState<string | null>(null);
   const [cropMode, setCropMode] = useState<'instant' | 'modal'>('instant');
@@ -146,6 +150,7 @@ export function ProfileView({
     setFavoriteSong(profile.favoriteSong ?? null);
     setShareContact(profile.shareContact);
     setEditError('');
+    setConfirmDeleteOpen(false);
     setEditing(true);
   };
 
@@ -867,6 +872,54 @@ export function ProfileView({
               >
                 {saving ? 'Guardando...' : 'Guardar cambios'}
               </button>
+
+              {onDeleteProfile && (
+                <div className="pt-3 border-t border-white/10">
+                  {!confirmDeleteOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteOpen(true)}
+                      className="w-full min-h-[40px] text-xs font-medium text-[#B3B3B3] hover:text-[#FF0000] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Eliminar mi perfil</span>
+                    </button>
+                  ) : (
+                    <div className="bg-black border border-[#FF0000]/40 rounded-xl p-3 space-y-2.5">
+                      <p className="text-xs text-[#B3B3B3] text-center">
+                        Se eliminarán tu perfil, rutinas y registros de este dispositivo y cuenta.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteOpen(false)}
+                          disabled={deleting}
+                          className="min-h-[38px] rounded-lg bg-[#1C1C1E] text-xs font-semibold text-white cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deleting}
+                          onClick={async () => {
+                            setDeleting(true);
+                            try {
+                              await onDeleteProfile();
+                            } finally {
+                              setDeleting(false);
+                              setConfirmDeleteOpen(false);
+                              setEditing(false);
+                            }
+                          }}
+                          className="min-h-[38px] rounded-lg bg-[#FF0000] hover:bg-[#E60000] text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                        >
+                          {deleting ? 'Eliminando...' : 'Confirmar'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </form>
           </div>
         </div>

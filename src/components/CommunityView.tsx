@@ -53,6 +53,7 @@ export function CommunityView({
     },
   );
 
+  const otherMembersCount = members.filter((m) => m.uid !== currentUser.uid).length;
   const followersCount = follows.filter((f) => f.targetUid === currentUser.uid).length;
   const followingCount = follows.filter((f) => f.followerUid === currentUser.uid).length;
   const connectedCount = connections.filter((c) => c.status === 'accepted').length;
@@ -189,8 +190,14 @@ export function CommunityView({
       {/* Member Cards Grid */}
       {visibleMembers.length === 0 ? (
         <div className="bg-[#121212] border border-white/10 rounded-2xl p-8 text-center space-y-2">
-          <p className="text-sm font-semibold text-white">Sin coincidencias</p>
-          <p className="text-xs text-[#B3B3B3]">Prueba otro horario u objetivo</p>
+          <p className="text-sm font-semibold text-white">
+            {otherMembersCount === 0 ? 'Aún no hay otros atletas' : 'Sin coincidencias'}
+          </p>
+          <p className="text-xs text-[#B3B3B3]">
+            {otherMembersCount === 0
+              ? 'Cuando nuevos usuarios se registren aparecerán aquí.'
+              : 'Prueba otro horario u objetivo'}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -242,11 +249,6 @@ export function CommunityView({
                       <p className="text-sm font-display font-bold text-white truncate">
                         {member.name}
                       </p>
-                      {member.isDemo && (
-                        <span className="text-[11px] text-[#B3B3B3] shrink-0">
-                          · Demo
-                        </span>
-                      )}
                       {relationLabel && (
                         <span className="text-[11px] text-[#FFD700] font-semibold shrink-0">
                           · {relationLabel}

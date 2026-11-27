@@ -171,7 +171,7 @@ export function MemberDetailSheet({
               src={member.photoUrl}
               name={member.name}
               size="lg"
-              goldRing={!member.isDemo}
+              goldRing
             />
             <div className="min-w-0">
               <h2
@@ -180,9 +180,6 @@ export function MemberDetailSheet({
               >
                 {member.name}
               </h2>
-              {member.isDemo && (
-                <p className="text-xs text-[#B3B3B3] mt-0.5">Perfil demo</p>
-              )}
             </div>
           </div>
           <button

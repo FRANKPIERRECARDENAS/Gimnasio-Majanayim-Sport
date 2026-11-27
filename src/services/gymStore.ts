@@ -39,7 +39,8 @@ import {
 } from '../utils/gymLogic';
 import { db, handleFirestoreError, OperationType } from './firebase';
 
-const LOCAL_STORAGE_KEY = 'majanayim_sport_state_v1';
+const LEGACY_LOCAL_STORAGE_KEY = 'majanayim_sport_state_v1';
+const LOCAL_STORAGE_KEY = 'majanayim_sport_state_v2';
 
 export interface LocalGymState {
   profile: UserProfile | null;
@@ -145,6 +146,7 @@ export function normalizeUserProfile(raw: Partial<UserProfile>): UserProfile | n
 
 export function loadLocalState(): LocalGymState {
   try {
+    localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (!raw) {
       return {
@@ -157,13 +159,23 @@ export function loadLocalState(): LocalGymState {
       };
     }
     const parsed = JSON.parse(raw) as Partial<LocalGymState>;
+    const follows = Array.isArray(parsed.follows)
+      ? parsed.follows.filter(
+          (f) => !f.targetUid?.startsWith('demo-') && !f.followerUid?.startsWith('demo-'),
+        )
+      : [];
+    const connections = Array.isArray(parsed.connections)
+      ? parsed.connections.filter(
+          (c) => !Array.isArray(c.pairIds) || !c.pairIds.some((id) => id.startsWith('demo-')),
+        )
+      : [];
     return {
       profile: parsed.profile ? normalizeUserProfile(parsed.profile) : null,
       routines: Array.isArray(parsed.routines) ? parsed.routines : [],
       workouts: Array.isArray(parsed.workouts) ? parsed.workouts : [],
       attendance: Array.isArray(parsed.attendance) ? parsed.attendance : [],
-      follows: Array.isArray(parsed.follows) ? parsed.follows : [],
-      connections: Array.isArray(parsed.connections) ? parsed.connections : [],
+      follows,
+      connections,
     };
   } catch {
     return {
@@ -187,6 +199,7 @@ export function saveLocalState(state: LocalGymState): void {
 
 export function clearLocalState(): void {
   try {
+    localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY);
     localStorage.removeItem(LOCAL_STORAGE_KEY);
   } catch {
     // Ignore
@@ -658,6 +671,27 @@ export async function deleteConnectionInFirestore(connectionId: string): Promise
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function deleteUserAccountDataInFirestore(uid: string): Promise<void> {
+  const userPath = `users/${uid}`;
+  try {
+    const [routinesSnap, workoutsSnap, attendanceSnap] = await Promise.all([
+      getDocs(query(collection(db, 'users', uid, 'routines'), where('ownerId', '==', uid))),
+      getDocs(query(collection(db, 'users', uid, 'workouts'), where('ownerId', '==', uid))),
+      getDocs(query(collection(db, 'users', uid, 'attendance'), where('ownerId', '==', uid))),
+    ]);
+
+    const batch = writeBatch(db);
+    routinesSnap.docs.forEach((d) => batch.delete(d.ref));
+    workoutsSnap.docs.forEach((d) => batch.delete(d.ref));
+    attendanceSnap.docs.forEach((d) => batch.delete(d.ref));
+    batch.delete(doc(db, 'community', uid));
+    batch.delete(doc(db, 'users', uid));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, userPath);
   }
 }
 

@@ -1,4 +1,4 @@
-import { ChangeEvent, FormEvent, useRef, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Upload } from 'lucide-react';
 import {
   DAYS_ORDER,
@@ -31,13 +31,6 @@ interface OnboardingFlowProps {
   onGoogleSignIn: () => Promise<void>;
   onComplete: (profile: UserProfile) => Promise<void>;
 }
-
-const AVATAR_PRESETS = [
-  { label: 'Perfil 1', url: BRAND_ASSETS.avatars.mateo },
-  { label: 'Perfil 2', url: BRAND_ASSETS.avatars.valeria },
-  { label: 'Perfil 3', url: BRAND_ASSETS.avatars.diego },
-  { label: 'Perfil 4', url: BRAND_ASSETS.avatars.camila },
-];
 
 export function OnboardingFlow({
   initialProfile,
@@ -82,6 +75,16 @@ export function OnboardingFlow({
   const [authError, setAuthError] = useState('');
   const [pendingCropSrc, setPendingCropSrc] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (initialProfile?.name && !name) {
+      setName(initialProfile.name);
+    }
+    if (initialProfile?.photoUrl && !photoUrl) {
+      setPhotoUrl(initialProfile.photoUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialProfile?.name, initialProfile?.photoUrl]);
 
   const handleFilePick = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -327,25 +330,6 @@ export function OnboardingFlow({
                     <Upload className="w-3.5 h-3.5 text-[#FF0000]" aria-hidden="true" />
                     <span>Subir de galería</span>
                   </button>
-                  {AVATAR_PRESETS.map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => setPhotoUrl(preset.url)}
-                      aria-label={`Elegir ${preset.label}`}
-                      className={`w-11 h-11 rounded-full overflow-hidden border-2 transition-transform cursor-pointer ${
-                        photoUrl === preset.url
-                          ? 'border-[#FF0000] scale-105'
-                          : 'border-white/15 opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        src={preset.url}
-                        alt={preset.label}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
                   {photoUrl && (
                     <button
                       type="button"

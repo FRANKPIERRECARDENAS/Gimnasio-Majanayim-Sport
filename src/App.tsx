@@ -10,12 +10,13 @@ import {
   UserProfile,
   WorkoutLog,
 } from './types/gym';
-import { createStarterRoutines, DEMO_COMMUNITY_MEMBERS } from './data/seedData';
+import { createStarterRoutines } from './data/seedData';
 import { auth, googleProvider } from './services/firebase';
 import {
   acceptConnectionRequestInFirestore,
   clearLocalState,
   deleteConnectionInFirestore,
+  deleteUserAccountDataInFirestore,
   ensureStarterRoutinesInFirestore,
   fetchUserProfileFromFirestore,
   followMemberInFirestore,
@@ -112,9 +113,9 @@ function MajanayimApp() {
   const [relationsTab, setRelationsTab] = useState<RelationsTab>('seguidores');
   const [syncingCloud, setSyncingCloud] = useState(false);
 
-  // Persist local state whenever core state changes
+  // Persist local state whenever core state changes (never persist synthetic ?autostart=1 preview)
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || profile.uid === 'local-autostart') return;
     saveLocalState({ profile, routines, workouts, attendance, follows, connections });
   }, [profile, routines, workouts, attendance, follows, connections]);
 
@@ -135,7 +136,11 @@ function MajanayimApp() {
           if (remoteProfile) {
             setProfile(remoteProfile);
             await ensureStarterRoutinesInFirestore(user.uid);
-          } else if (profile && profile.onboardingComplete) {
+          } else if (
+            profile &&
+            profile.onboardingComplete &&
+            profile.uid !== 'local-autostart'
+          ) {
             const migrated: UserProfile = { ...profile, uid: user.uid };
             await syncUserProfileToFirestore(migrated);
             setProfile(migrated);
@@ -149,22 +154,8 @@ function MajanayimApp() {
             onWorkouts: (list) => setWorkouts(list),
             onAttendance: (list) => setAttendance(list),
             onCommunity: (list) => setCloudMembers(list),
-            onFollows: (remoteFollows) => {
-              setFollows((prev) => {
-                const localDemo = prev.filter((f) => f.targetUid.startsWith('demo-') || f.followerUid.startsWith('demo-'));
-                const merged = new Map<string, FollowRelation>();
-                for (const f of [...localDemo, ...remoteFollows]) merged.set(f.id, f);
-                return Array.from(merged.values());
-              });
-            },
-            onConnections: (remoteConnections) => {
-              setConnections((prev) => {
-                const localDemo = prev.filter((c) => c.pairIds.some((id) => id.startsWith('demo-')));
-                const merged = new Map<string, ConnectionRelation>();
-                for (const c of [...localDemo, ...remoteConnections]) merged.set(c.id, c);
-                return Array.from(merged.values());
-              });
-            },
+            onFollows: (remoteFollows) => setFollows(remoteFollows),
+            onConnections: (remoteConnections) => setConnections(remoteConnections),
           });
         } catch (err) {
           console.error('Firebase sync error:', err);
@@ -186,7 +177,11 @@ function MajanayimApp() {
     setSyncingCloud(true);
     try {
       const result = await signInWithPopup(auth, googleProvider);
-      if (result.user && profile?.onboardingComplete) {
+      if (
+        result.user &&
+        profile?.onboardingComplete &&
+        profile.uid !== 'local-autostart'
+      ) {
         const migrated: UserProfile = {
           ...profile,
           uid: result.user.uid,
@@ -201,8 +196,7 @@ function MajanayimApp() {
     }
   };
 
-  const handleSignOut = async () => {
-    await signOut(auth);
+  const resetClientSession = () => {
     clearLocalState();
     setProfile(null);
     setRoutines([]);
@@ -210,7 +204,29 @@ function MajanayimApp() {
     setAttendance([]);
     setFollows([]);
     setConnections([]);
+    setCloudMembers([]);
+    setSelectedMember(null);
+    setRelationsOpen(false);
+    setActiveWorkoutRoutine(null);
     setActiveTab('inicio');
+  };
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    resetClientSession();
+  };
+
+  const handleDeleteProfile = async () => {
+    setSyncingCloud(true);
+    try {
+      if (authUser) {
+        await deleteUserAccountDataInFirestore(authUser.uid);
+        await signOut(auth);
+      }
+      resetClientSession();
+    } finally {
+      setSyncingCloud(false);
+    }
   };
 
   const handleCompleteOnboarding = async (newProfile: UserProfile) => {
@@ -294,7 +310,7 @@ function MajanayimApp() {
       setFollows((prev) =>
         prev.filter((f) => !(f.followerUid === profile.uid && f.targetUid === member.uid)),
       );
-      if (authUser && !member.isDemo) {
+      if (authUser) {
         await unfollowMemberInFirestore(authUser.uid, member.uid);
       }
     } else {
@@ -307,7 +323,7 @@ function MajanayimApp() {
         createdAt: new Date().toISOString(),
       };
       setFollows((prev) => [newFollow, ...prev.filter((f) => f.id !== followId)]);
-      if (authUser && !member.isDemo) {
+      if (authUser) {
         await followMemberInFirestore(profile, member);
       }
     }
@@ -318,7 +334,7 @@ function MajanayimApp() {
     setFollows((prev) =>
       prev.filter((f) => !(f.followerUid === profile.uid && f.targetUid === targetUid)),
     );
-    if (authUser && !targetUid.startsWith('demo-')) {
+    if (authUser) {
       await unfollowMemberInFirestore(authUser.uid, targetUid);
     }
   };
@@ -340,7 +356,7 @@ function MajanayimApp() {
       updatedAt: now,
     };
     setConnections((prev) => [newConn, ...prev.filter((c) => c.id !== connectionId)]);
-    if (authUser && !member.isDemo) {
+    if (authUser) {
       await sendConnectionRequestInFirestore(profile, member);
     }
   };
@@ -354,7 +370,7 @@ function MajanayimApp() {
           : c,
       ),
     );
-    if (authUser && existing && !existing.pairIds.some((id) => id.startsWith('demo-'))) {
+    if (authUser && existing) {
       await acceptConnectionRequestInFirestore(connectionId);
     }
   };
@@ -362,7 +378,7 @@ function MajanayimApp() {
   const handleRejectOrRemoveConnection = async (connectionId: string) => {
     const existing = connections.find((c) => c.id === connectionId);
     setConnections((prev) => prev.filter((c) => c.id !== connectionId));
-    if (authUser && existing && !existing.pairIds.some((id) => id.startsWith('demo-'))) {
+    if (authUser && existing) {
       await deleteConnectionInFirestore(connectionId);
     }
   };
@@ -406,13 +422,8 @@ function MajanayimApp() {
     );
   }
 
-  // Merge real Firestore community members with clearly marked demo members
-  const mergedCommunity: CommunityMember[] = [
-    ...cloudMembers,
-    ...DEMO_COMMUNITY_MEMBERS.filter(
-      (demo) => !cloudMembers.some((c) => c.uid === demo.uid),
-    ),
-  ];
+  // Only real registered athletes from Firestore community collection
+  const mergedCommunity: CommunityMember[] = cloudMembers;
 
   const selectedMemberFollowing = selectedMember
     ? follows.some(
@@ -485,6 +496,7 @@ function MajanayimApp() {
             }}
             onGoogleSignIn={handleGoogleSignIn}
             onSignOut={handleSignOut}
+            onDeleteProfile={handleDeleteProfile}
           />
         )}
       </main>
