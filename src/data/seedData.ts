@@ -2,7 +2,7 @@ import { CommunityMember, Exercise, MuscleGroup, Routine, SplitType } from '../t
 
 export const BRAND_ASSETS = {
   welcomeHero: '/src/assets/images/welcome_hero_athlete_1795809214209.jpg',
-  goldCrest: '/src/assets/images/crest_majanayim_gold_1795809215510.jpg',
+  goldCrest: '/assets/aistudio/image_b13dcfd6__1__3c70f890.png',
   avatars: {
     mateo: '/src/assets/images/member_avatar_mateo_1795809214470.jpg',
     valeria: '/src/assets/images/member_avatar_valeria_1795809214715.jpg',

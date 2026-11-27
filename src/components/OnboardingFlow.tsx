@@ -19,7 +19,7 @@ import {
   sanitizeText,
   validateProfileInput,
 } from '../utils/gymLogic';
-import { BrandCrest } from './BrandCrest';
+import { BrandCrest, BrandLoader } from './BrandCrest';
 import { MemberAvatar } from './MemberAvatar';
 import { MusicPicker } from './MusicPicker';
 import { PhotoCropperModal } from './PhotoCropperModal';
@@ -280,6 +280,7 @@ export function OnboardingFlow({
               />
             </div>
           </div>
+          <BrandCrest size="sm" showWordmark={false} />
         </div>
       </header>
 
@@ -612,6 +613,14 @@ export function OnboardingFlow({
           closeCropper();
         }}
       />
+
+      {(authLoading || submitting) && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-6">
+          <BrandLoader
+            label={authLoading ? 'Conectando con Google...' : 'Preparando tu espacio...'}
+          />
+        </div>
+      )}
     </div>
   );
 }

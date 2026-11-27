@@ -18,6 +18,7 @@ import {
   getConnectionViewState,
   schedulesOverlap,
 } from '../utils/gymLogic';
+import { BrandCrest } from './BrandCrest';
 import { MemberAvatar } from './MemberAvatar';
 import { RelationsTab } from './SocialRelationsSheet';
 
@@ -62,13 +63,18 @@ export function CommunityView({
   return (
     <div className="space-y-5">
       <header className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-display font-extrabold text-white">
-            Comunidad Majanayim
-          </h1>
-          <p className="text-xs text-[#B3B3B3]">
-            Descubre horarios, música y metas
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="lg:hidden">
+            <BrandCrest size="sm" showWordmark={false} />
+          </div>
+          <div className="space-y-0.5 min-w-0">
+            <h1 className="text-xl sm:text-2xl font-display font-extrabold text-white leading-tight">
+              Comunidad Majanayim
+            </h1>
+            <p className="text-xs text-[#B3B3B3]">
+              Descubre horarios, música y metas
+            </p>
+          </div>
         </div>
         <button
           type="button"

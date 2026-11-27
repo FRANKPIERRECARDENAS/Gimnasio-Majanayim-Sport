@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Clock,
-  Loader2,
   Music,
   Pause,
   Play,
@@ -21,6 +20,7 @@ import {
   parseSongParts,
 } from '../utils/gymLogic';
 import { findSongPreviewUrl } from '../services/musicSearch';
+import { BrandLoader } from './BrandCrest';
 import { MemberAvatar } from './MemberAvatar';
 
 interface MemberDetailSheetProps {
@@ -295,9 +295,8 @@ export function MemberDetailSheet({
                 />
 
                 {previewLoading ? (
-                  <div className="flex items-center gap-2 text-xs text-[#B3B3B3] px-1 py-1">
-                    <Loader2 className="w-4 h-4 text-[#FFD700] animate-spin" aria-hidden="true" />
-                    <span>Buscando avance...</span>
+                  <div className="px-1 py-1">
+                    <BrandLoader size="xs" label="Buscando avance..." />
                   </div>
                 ) : previewUrl && !audioError ? (
                   <>

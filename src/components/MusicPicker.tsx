@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Check, Disc3, Loader2, Music, PenLine, Search, X } from 'lucide-react';
+import { Check, Disc3, Music, PenLine, Search, X } from 'lucide-react';
 import { FIELD_LIMITS, FavoriteSong } from '../types/gym';
 import { MusicSearchMode, searchSongsOnline } from '../services/musicSearch';
 import { sanitizeText } from '../utils/gymLogic';
+import { BrandCrest, BrandLoader } from './BrandCrest';
 
 interface MusicPickerProps {
   value: FavoriteSong | null | undefined;
@@ -207,14 +208,19 @@ export function MusicPicker({ value, onChange }: MusicPickerProps) {
               className="w-full min-h-[44px] bg-[#121212] border border-white/15 focus:border-[#FF0000] rounded-xl pl-10 pr-10 text-sm text-white outline-none"
             />
             {loading && (
-              <Loader2
-                className="w-4 h-4 text-[#FFD700] animate-spin absolute right-3.5 top-1/2 -translate-y-1/2"
-                aria-hidden="true"
-              />
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                <BrandCrest size="xs" showWordmark={false} animated />
+              </div>
             )}
           </div>
 
           {/* Search Results */}
+          {loading && (
+            <div className="bg-[#121212] border border-white/10 rounded-xl px-3 py-2.5">
+              <BrandLoader size="xs" label="Buscando canciones..." />
+            </div>
+          )}
+
           {searchError && (
             <p className="text-xs text-[#B3B3B3] px-1">
               {searchError}. Usa registro manual.

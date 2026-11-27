@@ -11,6 +11,7 @@ import {
   formatDurationCompact,
   getTodayDateKey,
 } from '../utils/gymLogic';
+import { BrandCrest, BrandLoader } from './BrandCrest';
 import { MuscleDiagram } from './MuscleDiagram';
 
 interface ActiveWorkoutViewProps {
@@ -118,13 +119,16 @@ export function ActiveWorkoutView({
       {/* Sticky Active Header */}
       <header className="sticky top-0 z-30 bg-black/95 backdrop-blur-md border-b border-white/10 px-4 py-3.5">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#FFD700] tabular-nums">
-              {routine.split} · {formatDurationCompact(elapsedSeconds)}
-            </p>
-            <h1 className="text-lg font-display font-extrabold text-white truncate">
-              {routine.name}
-            </h1>
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandCrest size="sm" showWordmark={false} />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#FFD700] tabular-nums">
+                {routine.split} · {formatDurationCompact(elapsedSeconds)}
+              </p>
+              <h1 className="text-lg font-display font-extrabold text-white truncate">
+                {routine.name}
+              </h1>
+            </div>
           </div>
           <button
             type="button"
@@ -324,6 +328,11 @@ export function ActiveWorkoutView({
           </button>
         </div>
       </div>
+      {saving && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-6">
+          <BrandLoader label="Guardando entrenamiento..." />
+        </div>
+      )}
     </div>
   );
 }

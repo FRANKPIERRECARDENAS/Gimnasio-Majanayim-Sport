@@ -37,6 +37,7 @@ import {
   getTodayDateKey,
 } from './utils/gymLogic';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { BrandLoader } from './components/BrandCrest';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { BottomNav } from './components/BottomNav';
 import { HomeView } from './components/HomeView';
@@ -109,6 +110,7 @@ function MajanayimApp() {
   const [selectedMember, setSelectedMember] = useState<CommunityMember | null>(null);
   const [relationsOpen, setRelationsOpen] = useState(false);
   const [relationsTab, setRelationsTab] = useState<RelationsTab>('seguidores');
+  const [syncingCloud, setSyncingCloud] = useState(false);
 
   // Persist local state whenever core state changes
   useEffect(() => {
@@ -181,16 +183,21 @@ function MajanayimApp() {
   }, []);
 
   const handleGoogleSignIn = async () => {
-    const result = await signInWithPopup(auth, googleProvider);
-    if (result.user && profile?.onboardingComplete) {
-      const migrated: UserProfile = {
-        ...profile,
-        uid: result.user.uid,
-        name: profile.name || result.user.displayName || 'Atleta',
-      };
-      await syncUserProfileToFirestore(migrated);
-      await ensureStarterRoutinesInFirestore(result.user.uid);
-      setProfile(migrated);
+    setSyncingCloud(true);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      if (result.user && profile?.onboardingComplete) {
+        const migrated: UserProfile = {
+          ...profile,
+          uid: result.user.uid,
+          name: profile.name || result.user.displayName || 'Atleta',
+        };
+        await syncUserProfileToFirestore(migrated);
+        await ensureStarterRoutinesInFirestore(result.user.uid);
+        setProfile(migrated);
+      }
+    } finally {
+      setSyncingCloud(false);
     }
   };
 
@@ -360,11 +367,12 @@ function MajanayimApp() {
     }
   };
 
-  if (!authReady && !profile) {
+  if ((!authReady && !profile) || syncingCloud) {
     return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
-        <p className="text-sm text-[#B3B3B3]">Cargando...</p>
-      </div>
+      <BrandLoader
+        label={syncingCloud ? 'Sincronizando tu cuenta...' : 'Cargando...'}
+        fullscreen
+      />
     );
   }
 

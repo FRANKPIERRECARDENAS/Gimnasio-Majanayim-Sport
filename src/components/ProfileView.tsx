@@ -27,6 +27,7 @@ import {
   sanitizeText,
   validateProfileInput,
 } from '../utils/gymLogic';
+import { BrandCrest } from './BrandCrest';
 import { MemberAvatar } from './MemberAvatar';
 import { MusicPicker } from './MusicPicker';
 import { PhotoCropperModal } from './PhotoCropperModal';
@@ -221,6 +222,10 @@ export function ProfileView({
         className="hidden"
         aria-label="Subir foto de perfil desde galería"
       />
+
+      <div className="lg:hidden flex items-center justify-between">
+        <BrandCrest size="sm" showWordmark />
+      </div>
 
       {/* Profile Summary Header (Private Profile) */}
       <section className="bg-[#121212] border border-white/10 rounded-2xl p-5 space-y-4">

@@ -2,20 +2,35 @@ import { useState } from 'react';
 import { BRAND_ASSETS } from '../data/seedData';
 
 interface BrandCrestProps {
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   showWordmark?: boolean;
+  animated?: boolean;
 }
 
-export function BrandCrest({ size = 'md', showWordmark = true }: BrandCrestProps) {
+export function BrandCrest({
+  size = 'md',
+  showWordmark = true,
+  animated = false,
+}: BrandCrestProps) {
   const [imgError, setImgError] = useState(false);
 
   const dimension =
-    size === 'lg' ? 'w-16 h-16' : size === 'md' ? 'w-10 h-10' : 'w-8 h-8';
+    size === 'xl'
+      ? 'w-28 h-28'
+      : size === 'lg'
+        ? 'w-20 h-20'
+        : size === 'md'
+          ? 'w-12 h-12'
+          : size === 'sm'
+            ? 'w-10 h-10'
+            : 'w-6 h-6';
 
   return (
     <div className="flex items-center gap-3 shrink-0">
       <div
-        className={`${dimension} rounded-full overflow-hidden border border-[#FFD700]/40 bg-[#121212] flex items-center justify-center shrink-0`}
+        className={`${dimension} flex items-center justify-center shrink-0 ${
+          animated ? 'animate-crest-zoom' : ''
+        }`}
       >
         {!imgError ? (
           <img
@@ -23,7 +38,7 @@ export function BrandCrest({ size = 'md', showWordmark = true }: BrandCrestProps
             alt="Emblema Majanayim Sport"
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain select-none [filter:drop-shadow(0_3px_10px_rgba(0,0,0,0.85))_drop-shadow(0_0_10px_rgba(255,215,0,0.18))_contrast(1.04)_saturate(1.05)]"
           />
         ) : (
           <svg
@@ -55,6 +70,44 @@ export function BrandCrest({ size = 'md', showWordmark = true }: BrandCrestProps
           </span>
         </div>
       )}
+    </div>
+  );
+}
+
+interface BrandLoaderProps {
+  label?: string;
+  fullscreen?: boolean;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+}
+
+export function BrandLoader({
+  label = 'Cargando...',
+  fullscreen = false,
+  size = 'xl',
+}: BrandLoaderProps) {
+  if (fullscreen) {
+    return (
+      <div
+        className="min-h-screen bg-black text-white flex flex-col items-center justify-center gap-4 p-6"
+        role="status"
+        aria-live="polite"
+      >
+        <BrandCrest size={size} showWordmark={false} animated />
+        {label && (
+          <p className="text-xs font-medium tracking-wide text-[#B3B3B3]">{label}</p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="flex items-center gap-2.5 text-xs text-[#B3B3B3]"
+      role="status"
+      aria-live="polite"
+    >
+      <BrandCrest size={size} showWordmark={false} animated />
+      {label && <span>{label}</span>}
     </div>
   );
 }

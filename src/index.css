@@ -39,6 +39,20 @@
   border-radius: 9999px;
 }
 
+@keyframes crest-zoom-loop {
+  0%, 100% {
+    transform: scale(0.9);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.animate-crest-zoom {
+  animation: crest-zoom-loop 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

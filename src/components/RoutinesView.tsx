@@ -12,6 +12,7 @@ import {
 } from '../types/gym';
 import { buildExercisesForSplit, EXERCISE_CATALOG } from '../data/seedData';
 import { getTodayDayOfWeek, sanitizeText } from '../utils/gymLogic';
+import { BrandCrest } from './BrandCrest';
 import { MuscleDiagram } from './MuscleDiagram';
 
 interface RoutinesViewProps {
@@ -160,11 +161,16 @@ export function RoutinesView({
   return (
     <div className="space-y-5">
       <header className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-display font-extrabold text-white">
-            Mis Rutinas
-          </h1>
-          <p className="text-xs text-[#B3B3B3]">Planificación semanal personalizable</p>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="lg:hidden">
+            <BrandCrest size="sm" showWordmark={false} />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-display font-extrabold text-white">
+              Mis Rutinas
+            </h1>
+            <p className="text-xs text-[#B3B3B3]">Planificación semanal personalizable</p>
+          </div>
         </div>
         <button
           type="button"
