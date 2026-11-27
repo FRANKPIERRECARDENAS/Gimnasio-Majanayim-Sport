@@ -181,25 +181,50 @@ export function computeLevelAndBadges(
       id: 'first-visit',
       title: 'Primera visita',
       requirementLabel: '1 asistencia',
+      category: 'asistencia',
       unlocked: attendanceCount >= 1,
     },
     {
       id: 'first-session',
       title: 'Primera sesión',
       requirementLabel: '1 rutina completa',
+      category: 'objetivo',
       unlocked: workoutsCount >= 1,
     },
     {
       id: 'streak-3',
-      title: 'Racha 3 días',
-      requirementLabel: '3 días seguidos',
+      title: 'Tres días activos',
+      requirementLabel: 'Racha de 3 días',
+      category: 'racha',
       unlocked: streakDays >= 3,
     },
     {
+      id: 'first-week',
+      title: 'Primera semana',
+      requirementLabel: '7 asistencias',
+      category: 'asistencia',
+      unlocked: attendanceCount >= 7 || streakDays >= 7,
+    },
+    {
       id: 'constancy-5',
-      title: 'Constancia real',
-      requirementLabel: '5 sesiones',
+      title: 'Objetivo cumplido',
+      requirementLabel: '5 entrenamientos',
+      category: 'objetivo',
       unlocked: workoutsCount >= 5,
+    },
+    {
+      id: 'ten-workouts',
+      title: 'Diez entrenamientos',
+      requirementLabel: '10 sesiones',
+      category: 'constancia',
+      unlocked: workoutsCount >= 10,
+    },
+    {
+      id: 'monthly-constancy',
+      title: 'Constancia mensual',
+      requirementLabel: '20 asistencias',
+      category: 'constancia',
+      unlocked: attendanceCount >= 20,
     },
   ];
 
@@ -451,7 +476,7 @@ export function filterCommunityMembers(
         m.departureTime,
         m.schedule,
       );
-      const haystack = `${m.name} ${songText} ${m.goal} ${m.schedule} ${schedText}`.toLowerCase();
+      const haystack = `${m.name} ${m.bio ?? ''} ${songText} ${m.goal} ${m.schedule} ${schedText}`.toLowerCase();
       if (!haystack.includes(queryNorm)) return false;
     }
     return true;

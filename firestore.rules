@@ -78,7 +78,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'name', 'age', 'photoUrl', 'whatsapp', 'instagram',
           'socialNetwork', 'socialHandle', 'schedule', 'arrivalTime', 'departureTime',
-          'trainingDays', 'goal', 'favoriteMusic', 'favoriteSong', 'shareContact',
+          'trainingDays', 'goal', 'favoriteMusic', 'favoriteSong', 'shareContact', 'bio',
           'createdAt', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && isValidId(data.uid)
@@ -97,6 +97,7 @@ service cloud.firestore {
         && (!data.keys().hasAny(['favoriteMusic']) || (data.favoriteMusic is string && data.favoriteMusic.size() <= 160))
         && (!data.keys().hasAny(['favoriteSong']) || isValidFavoriteSong(data.favoriteSong))
         && (!data.keys().hasAny(['shareContact']) || data.shareContact is bool)
+        && (!data.keys().hasAny(['bio']) || (data.bio is string && data.bio.size() <= 160))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -104,14 +105,15 @@ service cloud.firestore {
     function isValidCommunityMember(data, memberId) {
       return data.keys().hasAll(['uid', 'name', 'schedule', 'trainingDays', 'goal', 'isPublic', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'uid', 'name', 'photoUrl', 'schedule', 'arrivalTime', 'departureTime',
+          'uid', 'name', 'age', 'photoUrl', 'schedule', 'arrivalTime', 'departureTime',
           'trainingDays', 'goal', 'favoriteMusic', 'favoriteSong',
-          'instagram', 'socialNetwork', 'socialHandle', 'whatsapp',
+          'instagram', 'socialNetwork', 'socialHandle', 'whatsapp', 'bio',
           'followersCount', 'connectionsCount', 'lastConnectionId',
-          'isPublic', 'createdAt', 'updatedAt'
+          'isPublic', 'isDemo', 'createdAt', 'updatedAt'
         ])
         && data.uid is string && data.uid == memberId && isValidId(data.uid)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (!data.keys().hasAny(['age']) || (data.age is int && data.age >= 14 && data.age <= 99))
         && (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 50000))
         && isValidSchedule(data.schedule)
         && (!data.keys().hasAny(['arrivalTime']) || isValidTimeHHMM(data.arrivalTime))
@@ -124,10 +126,12 @@ service cloud.firestore {
         && (!data.keys().hasAny(['socialNetwork']) || isValidSocialNetwork(data.socialNetwork))
         && (!data.keys().hasAny(['socialHandle']) || (data.socialHandle is string && data.socialHandle.size() <= 60))
         && (!data.keys().hasAny(['whatsapp']) || (data.whatsapp is string && data.whatsapp.size() <= 30))
+        && (!data.keys().hasAny(['bio']) || (data.bio is string && data.bio.size() <= 160))
         && (!data.keys().hasAny(['followersCount']) || (data.followersCount is int && data.followersCount >= 0 && data.followersCount <= 1000000))
         && (!data.keys().hasAny(['connectionsCount']) || (data.connectionsCount is int && data.connectionsCount >= 0 && data.connectionsCount <= 1000000))
         && (!data.keys().hasAny(['lastConnectionId']) || isValidPairDocId(data.lastConnectionId))
         && data.isPublic is bool
+        && (!data.keys().hasAny(['isDemo']) || (data.isDemo is bool && data.isDemo == false))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -261,7 +265,7 @@ service cloud.firestore {
           'name', 'age', 'photoUrl', 'whatsapp', 'instagram',
           'socialNetwork', 'socialHandle', 'schedule', 'arrivalTime', 'departureTime',
           'trainingDays', 'goal', 'favoriteMusic', 'favoriteSong',
-          'shareContact', 'updatedAt'
+          'shareContact', 'bio', 'updatedAt'
         ]);
       allow delete: if isValidId(userId) && isOwner(userId);
 
@@ -329,10 +333,10 @@ service cloud.firestore {
           (
             isOwner(memberId)
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'name', 'photoUrl', 'schedule', 'arrivalTime', 'departureTime',
+              'name', 'age', 'photoUrl', 'schedule', 'arrivalTime', 'departureTime',
               'trainingDays', 'goal', 'favoriteMusic', 'favoriteSong',
-              'instagram', 'socialNetwork', 'socialHandle', 'whatsapp',
-              'isPublic', 'updatedAt'
+              'instagram', 'socialNetwork', 'socialHandle', 'whatsapp', 'bio',
+              'isPublic', 'isDemo', 'updatedAt'
             ])
           )
           || isValidFollowerCounterSync(memberId)

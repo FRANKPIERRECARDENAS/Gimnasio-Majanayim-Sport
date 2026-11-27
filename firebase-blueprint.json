@@ -21,6 +21,7 @@
         "favoriteMusic": { "type": "string", "maxLength": 160 },
         "favoriteSong": { "type": "object" },
         "shareContact": { "type": "boolean" },
+        "bio": { "type": "string", "maxLength": 160 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -33,6 +34,7 @@
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "age": { "type": "integer" },
         "photoUrl": { "type": "string", "maxLength": 50000 },
         "schedule": { "type": "string", "enum": ["Mañana", "Mediodía", "Tarde", "Noche"] },
         "arrivalTime": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
@@ -45,10 +47,12 @@
         "socialNetwork": { "type": "string", "enum": ["", "instagram", "facebook"] },
         "socialHandle": { "type": "string", "maxLength": 60 },
         "whatsapp": { "type": "string", "maxLength": 30 },
+        "bio": { "type": "string", "maxLength": 160 },
         "followersCount": { "type": "integer" },
         "connectionsCount": { "type": "integer" },
         "lastConnectionId": { "type": "string", "maxLength": 260, "pattern": "^[a-zA-Z0-9_\\-]+__[a-zA-Z0-9_\\-]+$" },
         "isPublic": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

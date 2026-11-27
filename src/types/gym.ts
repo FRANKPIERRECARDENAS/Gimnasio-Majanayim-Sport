@@ -102,6 +102,7 @@ export interface UserProfile {
   favoriteMusic: string;
   favoriteSong?: FavoriteSong | null;
   shareContact: boolean;
+  bio?: string;
   onboardingComplete: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -111,6 +112,7 @@ export interface CommunityMember {
   id: string;
   uid: string;
   name: string;
+  age?: number;
   photoUrl: string;
   schedule: ScheduleSlot;
   arrivalTime: string;
@@ -123,6 +125,7 @@ export interface CommunityMember {
   socialNetwork: SocialNetworkType;
   socialHandle: string;
   whatsapp: string;
+  bio?: string;
   followersCount?: number;
   connectionsCount?: number;
   isPublic: boolean;
@@ -163,6 +166,7 @@ export interface BadgeItem {
   id: string;
   title: string;
   requirementLabel: string;
+  category?: 'asistencia' | 'racha' | 'constancia' | 'objetivo';
   unlocked: boolean;
 }
 
@@ -181,6 +185,7 @@ export const FIELD_LIMITS = {
   MAX_WHATSAPP_LEN: 30,
   MAX_INSTAGRAM_LEN: 60,
   MAX_SOCIAL_HANDLE_LEN: 60,
+  MAX_BIO_LEN: 160,
   MAX_MUSIC_LEN: 160,
   MAX_SONG_TITLE_LEN: 80,
   MAX_SONG_ARTIST_LEN: 80,

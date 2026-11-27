@@ -179,7 +179,13 @@ export function MemberDetailSheet({
                 className="text-xl font-display font-bold text-white truncate"
               >
                 {member.name}
+                {member.age ? `, ${member.age}` : ''}
               </h2>
+              {member.isDemo && (
+                <p className="text-xs text-[#B3B3B3] mt-0.5">
+                  Perfil demostrativo
+                </p>
+              )}
             </div>
           </div>
           <button
@@ -191,6 +197,10 @@ export function MemberDetailSheet({
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {member.bio && (
+          <p className="text-sm text-[#B3B3B3] leading-relaxed">{member.bio}</p>
+        )}
 
         {/* Social Stats: Seguidores y Amigos conectados */}
         <div className="grid grid-cols-2 gap-2.5">

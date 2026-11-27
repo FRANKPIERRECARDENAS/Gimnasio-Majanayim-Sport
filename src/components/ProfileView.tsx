@@ -80,6 +80,7 @@ export function ProfileView({
     profile.favoriteSong ?? null,
   );
   const [shareContact, setShareContact] = useState(profile.shareContact);
+  const [bio, setBio] = useState(profile.bio ?? '');
   const [editError, setEditError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -166,6 +167,7 @@ export function ProfileView({
     setGoal(profile.goal);
     setFavoriteSong(profile.favoriteSong ?? null);
     setShareContact(profile.shareContact);
+    setBio(profile.bio ?? '');
     setEditError('');
     setConfirmDeleteOpen(false);
     setEditing(true);
@@ -223,6 +225,7 @@ export function ProfileView({
         favoriteMusic: musicLabel,
         favoriteSong,
         shareContact,
+        bio: sanitizeText(bio, FIELD_LIMITS.MAX_BIO_LEN),
         updatedAt: new Date().toISOString(),
       });
       setEditing(false);
@@ -280,6 +283,9 @@ export function ProfileView({
                   <Music className="w-3 h-3 text-[#FFD700] shrink-0" aria-hidden="true" />
                   <span className="truncate">{songSummary}</span>
                 </p>
+              )}
+              {profile.bio && (
+                <p className="text-xs text-white/75 mt-1 line-clamp-2">{profile.bio}</p>
               )}
             </div>
           </div>
@@ -410,16 +416,31 @@ export function ProfileView({
             </div>
           </div>
 
-          {/* Gold Badges & Level */}
+          {/* Gold Badges & Level (Verifiable In-App Rewards) */}
           <section className="bg-[#121212] border border-white/10 rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-[#FFD700] font-semibold">Nivel {level.levelNumber}</p>
-                <h2 className="text-lg font-display font-bold text-white">{level.title}</h2>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs text-[#FFD700] font-semibold">Nivel {level.levelNumber}</p>
+                  <h2 className="text-lg font-display font-bold text-white">{level.title}</h2>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs font-semibold text-white tabular-nums block">
+                    {level.currentPoints}/{level.nextThreshold} pts
+                  </span>
+                  <span className="text-[11px] text-[#B3B3B3]">
+                    1 pt por asistencia · 2 pts por sesión
+                  </span>
+                </div>
               </div>
-              <span className="text-xs text-[#B3B3B3] tabular-nums">
-                {level.currentPoints}/{level.nextThreshold} pts
-              </span>
+              <div className="h-1.5 w-full rounded-full bg-black overflow-hidden">
+                <div
+                  className="h-full bg-[#FFD700] transition-[width] duration-300"
+                  style={{
+                    width: `${Math.min(100, Math.round((level.currentPoints / Math.max(1, level.nextThreshold)) * 100))}%`,
+                  }}
+                />
+              </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {badges.map((badge) => (
@@ -428,17 +449,27 @@ export function ProfileView({
                   className={`rounded-xl p-3 border ${
                     badge.unlocked
                       ? 'bg-[#1A1605] border-[#FFD700]/50'
-                      : 'bg-black/40 border-white/10 opacity-55'
+                      : 'bg-[#0A0A0A] border-white/10'
                   }`}
                 >
                   <Award
                     className={`w-5 h-5 mb-2 ${
-                      badge.unlocked ? 'text-[#FFD700]' : 'text-[#B3B3B3]'
+                      badge.unlocked ? 'text-[#FFD700]' : 'text-[#737373]'
                     }`}
                     aria-hidden="true"
                   />
-                  <p className="text-xs font-semibold text-white">{badge.title}</p>
-                  <p className="text-[11px] text-[#B3B3B3] mt-0.5">
+                  <p
+                    className={`text-xs font-semibold ${
+                      badge.unlocked ? 'text-white' : 'text-white/70'
+                    }`}
+                  >
+                    {badge.title}
+                  </p>
+                  <p
+                    className={`text-[11px] mt-0.5 ${
+                      badge.unlocked ? 'text-[#B3B3B3]' : 'text-[#737373]'
+                    }`}
+                  >
                     {badge.requirementLabel}
                   </p>
                 </div>
@@ -800,6 +831,21 @@ export function ProfileView({
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <label htmlFor="edit-bio" className="block text-xs text-[#B3B3B3] mb-1">
+                  Biografía breve
+                </label>
+                <input
+                  id="edit-bio"
+                  type="text"
+                  maxLength={FIELD_LIMITS.MAX_BIO_LEN}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Tu enfoque o estilo de entrenamiento"
+                  className="w-full min-h-[44px] bg-black border border-white/15 rounded-xl px-3 text-sm text-white outline-none"
+                />
               </div>
 
               {/* Song Picker */}

@@ -17,7 +17,7 @@ import {
   UserProfile,
   WorkoutLog,
 } from './types/gym';
-import { createStarterRoutines } from './data/seedData';
+import { createStarterRoutines, DEMO_COMMUNITY_MEMBERS } from './data/seedData';
 import { auth, googleProvider } from './services/firebase';
 import {
   acceptConnectionRequestInFirestore,
@@ -27,7 +27,9 @@ import {
   ensureStarterRoutinesInFirestore,
   fetchUserProfileFromFirestore,
   followMemberInFirestore,
+  hasSeenWelcomeTour,
   loadLocalState,
+  markWelcomeTourSeen,
   saveAttendanceToFirestore,
   saveLocalState,
   saveRoutineToFirestore,
@@ -48,6 +50,7 @@ import { mapGoogleAuthError, shouldFallbackToRedirect } from './utils/authErrors
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { BrandLoader } from './components/BrandCrest';
 import { OnboardingFlow } from './components/OnboardingFlow';
+import { WelcomeTour } from './components/WelcomeTour';
 import { BottomNav } from './components/BottomNav';
 import { HomeView } from './components/HomeView';
 import { CommunityView } from './components/CommunityView';
@@ -121,6 +124,11 @@ function MajanayimApp() {
   const [relationsTab, setRelationsTab] = useState<RelationsTab>('seguidores');
   const [syncingCloud, setSyncingCloud] = useState(false);
   const [authBannerError, setAuthBannerError] = useState('');
+  const [showWelcomeTour, setShowWelcomeTour] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('tour') === '1',
+  );
   const profileRef = useRef(profile);
   profileRef.current = profile;
 
@@ -155,6 +163,8 @@ function MajanayimApp() {
           const currentProfile = profileRef.current;
           const remoteProfile = await fetchUserProfileFromFirestore(user.uid);
           if (remoteProfile) {
+            markWelcomeTourSeen(remoteProfile.uid);
+            setShowWelcomeTour(false);
             setProfile(remoteProfile);
             await ensureStarterRoutinesInFirestore(user.uid);
           } else if (
@@ -234,6 +244,8 @@ function MajanayimApp() {
 
     const remoteProfile = await fetchUserProfileFromFirestore(signedUser.uid);
     if (remoteProfile) {
+      markWelcomeTourSeen(remoteProfile.uid);
+      setShowWelcomeTour(false);
       setProfile(remoteProfile);
       await ensureStarterRoutinesInFirestore(signedUser.uid);
       return 'existing';
@@ -282,6 +294,9 @@ function MajanayimApp() {
 
     setProfile(finalized);
     setRoutines(starterRoutines);
+    if (!hasSeenWelcomeTour(uid)) {
+      setShowWelcomeTour(true);
+    }
     saveLocalState({
       profile: finalized,
       routines: starterRoutines,
@@ -355,7 +370,7 @@ function MajanayimApp() {
       setFollows((prev) =>
         prev.filter((f) => !(f.followerUid === profile.uid && f.targetUid === member.uid)),
       );
-      if (authUser) {
+      if (authUser && !member.isDemo) {
         await unfollowMemberInFirestore(authUser.uid, member.uid);
       }
     } else {
@@ -368,7 +383,7 @@ function MajanayimApp() {
         createdAt: new Date().toISOString(),
       };
       setFollows((prev) => [newFollow, ...prev.filter((f) => f.id !== followId)]);
-      if (authUser) {
+      if (authUser && !member.isDemo) {
         await followMemberInFirestore(profile, member);
       }
     }
@@ -379,7 +394,7 @@ function MajanayimApp() {
     setFollows((prev) =>
       prev.filter((f) => !(f.followerUid === profile.uid && f.targetUid === targetUid)),
     );
-    if (authUser) {
+    if (authUser && !targetUid.startsWith('demo-')) {
       await unfollowMemberInFirestore(authUser.uid, targetUid);
     }
   };
@@ -401,7 +416,7 @@ function MajanayimApp() {
       updatedAt: now,
     };
     setConnections((prev) => [newConn, ...prev.filter((c) => c.id !== connectionId)]);
-    if (authUser) {
+    if (authUser && !member.isDemo) {
       await sendConnectionRequestInFirestore(profile, member);
     }
   };
@@ -415,7 +430,7 @@ function MajanayimApp() {
           : c,
       ),
     );
-    if (authUser && existing) {
+    if (authUser && existing && !existing.pairIds.some((id) => id.startsWith('demo-'))) {
       await acceptConnectionRequestInFirestore(connectionId);
     }
   };
@@ -423,7 +438,7 @@ function MajanayimApp() {
   const handleRejectOrRemoveConnection = async (connectionId: string) => {
     const existing = connections.find((c) => c.id === connectionId);
     setConnections((prev) => prev.filter((c) => c.id !== connectionId));
-    if (authUser && existing) {
+    if (authUser && existing && !existing.pairIds.some((id) => id.startsWith('demo-'))) {
       await deleteConnectionInFirestore(connectionId);
     }
   };
@@ -457,6 +472,17 @@ function MajanayimApp() {
     );
   }
 
+  if (showWelcomeTour) {
+    return (
+      <WelcomeTour
+        onComplete={() => {
+          markWelcomeTourSeen(profile.uid);
+          setShowWelcomeTour(false);
+        }}
+      />
+    );
+  }
+
   if (activeWorkoutRoutine) {
     return (
       <ActiveWorkoutView
@@ -468,8 +494,11 @@ function MajanayimApp() {
     );
   }
 
-  // Only real registered athletes from Firestore community collection
-  const mergedCommunity: CommunityMember[] = cloudMembers;
+  const realUids = new Set(cloudMembers.map((m) => m.uid));
+  const mergedCommunity: CommunityMember[] = [
+    ...cloudMembers,
+    ...DEMO_COMMUNITY_MEMBERS.filter((d) => !realUids.has(d.uid)),
+  ];
 
   const selectedMemberFollowing = selectedMember
     ? follows.some(

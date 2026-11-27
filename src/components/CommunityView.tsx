@@ -245,10 +245,16 @@ export function CommunityView({
                     goldRing={sameSchedule}
                   />
                   <div className="min-w-0 space-y-0.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <p className="text-sm font-display font-bold text-white truncate">
                         {member.name}
+                        {member.age ? `, ${member.age}` : ''}
                       </p>
+                      {member.isDemo && (
+                        <span className="text-[11px] text-[#B3B3B3] shrink-0">
+                          · Demo
+                        </span>
+                      )}
                       {relationLabel && (
                         <span className="text-[11px] text-[#FFD700] font-semibold shrink-0">
                           · {relationLabel}
@@ -258,6 +264,9 @@ export function CommunityView({
                     <p className="text-xs text-[#B3B3B3] truncate tabular-nums">
                       {member.goal} · {scheduleText}
                     </p>
+                    {member.bio && (
+                      <p className="text-xs text-white/75 truncate">{member.bio}</p>
+                    )}
                     {songLabel && (
                       <p className="text-xs text-[#FFD700]/90 truncate">
                         {songLabel}

@@ -222,6 +222,12 @@ export function HomeView({
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-white truncate">
                           {member.name}
+                          {member.age ? `, ${member.age}` : ''}
+                          {member.isDemo && (
+                            <span className="text-[11px] font-normal text-[#B3B3B3]">
+                              {' · Perfil demo'}
+                            </span>
+                          )}
                         </p>
                         <p className="text-xs text-[#B3B3B3] truncate tabular-nums">
                           {member.goal} · {sched}

@@ -115,13 +115,24 @@ test('computePersonalRecords and computeWeightEvolution derive solely from real 
 });
 
 test('computeLevelAndBadges accurately unlocks earned achievements', () => {
+  const zero = computeLevelAndBadges(0, 0, 0);
+  assert.equal(zero.level.currentPoints, 0);
+  assert.equal(zero.badges.every((b) => !b.unlocked), true);
+
   const { level, badges } = computeLevelAndBadges(1, 3, 3);
   assert.equal(level.levelNumber, 2);
   assert.equal(level.title, 'Plata');
   assert.equal(badges.find((b) => b.id === 'first-visit')?.unlocked, true);
   assert.equal(badges.find((b) => b.id === 'first-session')?.unlocked, true);
   assert.equal(badges.find((b) => b.id === 'streak-3')?.unlocked, true);
+  assert.equal(badges.find((b) => b.id === 'first-week')?.unlocked, false);
   assert.equal(badges.find((b) => b.id === 'constancy-5')?.unlocked, false);
+
+  const veteran = computeLevelAndBadges(10, 20, 7);
+  assert.equal(veteran.level.levelNumber, 4);
+  assert.equal(veteran.badges.find((b) => b.id === 'first-week')?.unlocked, true);
+  assert.equal(veteran.badges.find((b) => b.id === 'ten-workouts')?.unlocked, true);
+  assert.equal(veteran.badges.find((b) => b.id === 'monthly-constancy')?.unlocked, true);
 });
 
 test('filterCommunityMembers prioritizes matching schedule and filters by goal', () => {

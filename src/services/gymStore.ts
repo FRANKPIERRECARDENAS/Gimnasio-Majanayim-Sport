@@ -138,10 +138,29 @@ export function normalizeUserProfile(raw: Partial<UserProfile>): UserProfile | n
     favoriteMusic,
     favoriteSong,
     shareContact: Boolean(raw.shareContact ?? true),
+    bio: sanitizeText(String(raw.bio ?? ''), FIELD_LIMITS.MAX_BIO_LEN),
     onboardingComplete: Boolean(raw.onboardingComplete ?? true),
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
+}
+
+const WELCOME_TOUR_KEY_PREFIX = 'majanayim_welcome_tour_seen_';
+
+export function hasSeenWelcomeTour(uid: string): boolean {
+  try {
+    return localStorage.getItem(`${WELCOME_TOUR_KEY_PREFIX}${uid}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markWelcomeTourSeen(uid: string): void {
+  try {
+    localStorage.setItem(`${WELCOME_TOUR_KEY_PREFIX}${uid}`, '1');
+  } catch {
+    // Ignore storage issues safely
+  }
 }
 
 export function loadLocalState(): LocalGymState {
@@ -159,23 +178,13 @@ export function loadLocalState(): LocalGymState {
       };
     }
     const parsed = JSON.parse(raw) as Partial<LocalGymState>;
-    const follows = Array.isArray(parsed.follows)
-      ? parsed.follows.filter(
-          (f) => !f.targetUid?.startsWith('demo-') && !f.followerUid?.startsWith('demo-'),
-        )
-      : [];
-    const connections = Array.isArray(parsed.connections)
-      ? parsed.connections.filter(
-          (c) => !Array.isArray(c.pairIds) || !c.pairIds.some((id) => id.startsWith('demo-')),
-        )
-      : [];
     return {
       profile: parsed.profile ? normalizeUserProfile(parsed.profile) : null,
       routines: Array.isArray(parsed.routines) ? parsed.routines : [],
       workouts: Array.isArray(parsed.workouts) ? parsed.workouts : [],
       attendance: Array.isArray(parsed.attendance) ? parsed.attendance : [],
-      follows,
-      connections,
+      follows: Array.isArray(parsed.follows) ? parsed.follows : [],
+      connections: Array.isArray(parsed.connections) ? parsed.connections : [],
     };
   } catch {
     return {
@@ -258,6 +267,7 @@ function buildSanitizedProfilePayload(profile: UserProfile, isCreate: boolean) {
     goal: profile.goal,
     favoriteMusic: musicLabel,
     shareContact: Boolean(profile.shareContact),
+    bio: sanitizeText(profile.bio || '', FIELD_LIMITS.MAX_BIO_LEN),
     updatedAt: serverTimestamp(),
   };
 
@@ -293,6 +303,7 @@ function buildSanitizedCommunityPayload(profile: UserProfile, isCreate: boolean)
   const payload: Record<string, unknown> = {
     uid: profile.uid,
     name: sanitizeText(profile.name, FIELD_LIMITS.MAX_NAME_LEN),
+    age: Math.min(FIELD_LIMITS.MAX_AGE, Math.max(FIELD_LIMITS.MIN_AGE, Math.round(profile.age))),
     photoUrl: sanitizeText(profile.photoUrl || '', FIELD_LIMITS.MAX_PHOTO_LEN),
     schedule,
     arrivalTime,
@@ -306,7 +317,9 @@ function buildSanitizedCommunityPayload(profile: UserProfile, isCreate: boolean)
     whatsapp: profile.shareContact
       ? sanitizeText(profile.whatsapp || '', FIELD_LIMITS.MAX_WHATSAPP_LEN)
       : '',
+    bio: sanitizeText(profile.bio || '', FIELD_LIMITS.MAX_BIO_LEN),
     isPublic: true,
+    isDemo: false,
     updatedAt: serverTimestamp(),
   };
 
@@ -390,6 +403,7 @@ export async function fetchUserProfileFromFirestore(uid: string): Promise<UserPr
       favoriteMusic: String(data.favoriteMusic ?? ''),
       favoriteSong: normalizeFavoriteSong(data.favoriteSong),
       shareContact: Boolean(data.shareContact ?? true),
+      bio: String(data.bio ?? ''),
       onboardingComplete: true,
     });
   } catch (error) {
@@ -808,6 +822,7 @@ export function subscribeUserCollections(
           id: d.id,
           uid: String(data.uid ?? d.id),
           name: String(data.name ?? ''),
+          age: typeof data.age === 'number' ? data.age : undefined,
           photoUrl: String(data.photoUrl ?? ''),
           schedule: fallbackSlot,
           arrivalTime,
@@ -823,10 +838,11 @@ export function subscribeUserCollections(
           socialNetwork,
           socialHandle,
           whatsapp: String(data.whatsapp ?? ''),
+          bio: String(data.bio ?? ''),
           followersCount: typeof data.followersCount === 'number' ? data.followersCount : 0,
           connectionsCount: typeof data.connectionsCount === 'number' ? data.connectionsCount : 0,
           isPublic: Boolean(data.isPublic),
-          isDemo: false,
+          isDemo: Boolean(data.isDemo),
         } as CommunityMember;
       });
       callbacks.onCommunity(list);
